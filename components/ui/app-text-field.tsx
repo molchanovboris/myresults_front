@@ -1,11 +1,17 @@
+import { forwardRef } from 'react';
 import { StyleSheet } from 'react-native';
 import { TextInput, type TextInputProps } from 'react-native-paper';
 
 import { colors } from '@/constants/colors';
 
-export function AppTextField({ style, ...rest }: TextInputProps) {
+type FieldRef = {
+  focus: () => void;
+};
+
+export const AppTextField = forwardRef<FieldRef, TextInputProps>(function AppTextField({ style, ...rest }, ref) {
   return (
     <TextInput
+      ref={ref as never}
       {...rest}
       mode="outlined"
       textColor={colors.inputText}
@@ -17,7 +23,7 @@ export function AppTextField({ style, ...rest }: TextInputProps) {
       style={[styles.input, style]}
     />
   );
-}
+});
 
 const styles = StyleSheet.create({
   input: {

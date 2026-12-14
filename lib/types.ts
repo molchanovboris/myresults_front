@@ -1,3 +1,7 @@
+export type EngineType = 'gasoline' | 'diesel' | 'hybrid' | 'electric';
+export type Transmission = 'automatic' | 'robot' | 'cvt' | 'manual';
+export type DriveType = 'rear' | 'front' | 'awd';
+
 /** Машина в ответе бэка. Даты приходят строками ISO. */
 export interface ApiCar {
   id: string;
@@ -9,6 +13,11 @@ export interface ApiCar {
   color: string | null;
   nickname: string | null;
   mileage: number | null;
+  engineType: EngineType | null;
+  transmission: Transmission | null;
+  drive: DriveType | null;
+  displacement: number | null;
+  power: number | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -62,6 +71,11 @@ export interface CreateCarInput {
   color?: string;
   nickname?: string;
   mileage: number;
+  engineType: EngineType;
+  transmission: Transmission;
+  drive: DriveType;
+  displacement: number;
+  power: number;
 }
 
 export interface UpdateCarInput {

@@ -9,4 +9,5 @@ export const colors = {
   buttonText: '#FFFFFF',
   inputBackground: '#1E1E1E',
   inputText: '#FFFFFF',
+  cardBackground: '#3E604B',
 };
