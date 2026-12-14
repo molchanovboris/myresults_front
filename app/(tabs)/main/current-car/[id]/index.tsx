@@ -176,7 +176,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'flex-start',
     gap: 12,
-    backgroundColor: colors.cardBackgroundGradient,
+    backgroundColor: colors.cardBackground,
     borderRadius: colors.radius,
     padding: 20,
   },
