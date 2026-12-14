@@ -4,11 +4,11 @@ import { Image } from 'expo-image';
 import { Link, useLocalSearchParams, useNavigation } from 'expo-router';
 import { useLayoutEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { Button } from 'react-native-paper';
-
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
+import { AppButton } from '@/components/ui/app-button';
 import { AppTextField } from '@/components/ui/app-text-field';
+import { colors } from '@/constants/colors';
 import { apiAssetUrl } from '@/lib/api';
 import { updateCar } from '@/features/cars';
 import { useCar } from '@/lib/hooks/use-car';
@@ -102,9 +102,20 @@ export default function CurrentCarHubScreen() {
         ) : null}
         {car ? (
           <>
-            <Field label="Make" value={car.make} />
-            <Field label="Model" value={car.model} />
-            <Field label="Year" value={car.year} />
+            <View style={styles.identity}>
+              <View style={styles.identityLeft}>
+                <Field label="Make" value={car.make} />
+                <Field label="Year" value={car.year} />
+              </View>
+              <Field label="Model" value={car.model} />
+            </View>
+            {imageUrl ? (
+              <Image key={imageUrl} source={{ uri: apiAssetUrl(imageUrl) }} style={styles.photo} contentFit="cover" />
+            ) : (
+              <View style={[styles.photo, styles.photoPlaceholder]}>
+                <ThemedText style={styles.muted}>No photo</ThemedText>
+              </View>
+            )}
             {editing ? (
               <AppTextField
                 label="Color"
@@ -127,22 +138,16 @@ export default function CurrentCarHubScreen() {
             )}
             {formError ? <ThemedText style={styles.errorText}>{formError}</ThemedText> : null}
             {saveCar.error ? <ThemedText style={styles.errorText}>{saveCar.error.message}</ThemedText> : null}
-            {imageUrl ? (
-              <Image key={imageUrl} source={{ uri: apiAssetUrl(imageUrl) }} style={styles.photo} contentFit="cover" />
-            ) : (
-              <View style={[styles.photo, styles.photoPlaceholder]}>
-                <ThemedText style={styles.muted}>No photo</ThemedText>
-              </View>
-            )}
+            
             <Link href={`/(tabs)/main/current-car/${id}/service`} asChild>
-              <Button mode="contained-tonal" style={styles.link}>
+              <AppButton variant="primary" style={styles.link}>
                 Service
-              </Button>
+              </AppButton>
             </Link>
             <Link href={`/(tabs)/main/current-car/${id}/ideas`} asChild>
-              <Button mode="contained-tonal" style={styles.link}>
+              <AppButton variant="primary" style={styles.link}>
                 Ideas
-              </Button>
+              </AppButton>
             </Link>
           </>
         ) : null}
@@ -156,8 +161,27 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   content: {
+    display: 'flex',
+    justifyContent: 'flex-start',
+    alignItems: 'flex-start',
     padding: 24,
     gap: 12,
+  },
+  identity: {
+    display: 'flex',
+    width: '100%',
+    justifyContent: 'space-between',
+    alignItems: 'flex-start',
+    gap: 12,
+    backgroundColor: colors.inputBackground,
+    borderRadius: colors.radius,
+    padding: 20,
+  },
+  identityLeft: {
+    width: '100%',
+    display: 'flex',
+    justifyContent: 'space-between',
+    flexDirection: 'row'
   },
   field: {
     gap: 2,
@@ -166,7 +190,7 @@ const styles = StyleSheet.create({
     opacity: 0.6,
   },
   photo: {
-    right: '70%',
+    right: '90%',
     width: 550,
     height: 200,
     borderRadius: 12,
@@ -178,6 +202,7 @@ const styles = StyleSheet.create({
   },
   link: {
     width: '100%',
+    borderRadius: colors.radius,
   },
   muted: {
     opacity: 0.7,

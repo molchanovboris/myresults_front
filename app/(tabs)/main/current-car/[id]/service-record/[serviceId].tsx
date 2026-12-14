@@ -3,12 +3,12 @@ import { Image } from 'expo-image';
 import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Alert, Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
-import { Button } from 'react-native-paper';
 
 import { AttachInvoiceSheet } from '@/components/attach-invoice-sheet';
 import { InvoiceSlots } from '@/components/invoice-slots';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
+import { AppButton } from '@/components/ui/app-button';
 import { ScreenTitle } from '@/components/ui/screen-title';
 import { createServiceInvoice, deleteServiceInvoice } from '@/features/service-records';
 import { apiAssetUrl } from '@/lib/api';
@@ -130,17 +130,17 @@ export default function ServiceRecordScreen() {
             <Image source={{ uri: apiAssetUrl(preview.url) }} style={styles.previewImage} contentFit="contain" />
           ) : null}
           <View style={styles.previewActions}>
-            <Button mode="text" textColor="#fff" onPress={() => setPreview(null)}>
+            <AppButton variant="text" onPress={() => setPreview(null)}>
               Закрыть
-            </Button>
+            </AppButton>
             {preview ? (
-              <Button
-                mode="text"
+              <AppButton
+                variant="text"
                 textColor="#ff8a80"
                 disabled={removeInvoice.isPending}
                 onPress={() => confirmDelete(preview)}>
                 Удалить
-              </Button>
+              </AppButton>
             ) : null}
           </View>
         </View>

@@ -4,7 +4,6 @@ import * as ImagePicker from 'expo-image-picker';
 import { useLocalSearchParams, useNavigation } from 'expo-router';
 import { useLayoutEffect } from 'react';
 import { Alert, Platform, ScrollView, StyleSheet, View } from 'react-native';
-import { Button } from 'react-native-paper';
 
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
@@ -97,13 +96,13 @@ export default function CarPhotosScreen() {
           <View key={photo.id} style={styles.card}>
             <Image source={{ uri: apiAssetUrl(photo.url) }} style={styles.photo} contentFit="cover" />
             {photo.caption ? <ThemedText style={styles.muted}>{photo.caption}</ThemedText> : null}
-            <Button
-              mode="text"
+            <AppButton
+              variant="text"
               textColor="#d32f2f"
               onPress={() => confirmDelete(photo)}
               disabled={removePhoto.isPending}>
               Delete
-            </Button>
+            </AppButton>
           </View>
         ))}
       </ScrollView>

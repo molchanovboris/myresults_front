@@ -1,7 +1,6 @@
 import { useMutation } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { Alert, StyleSheet, View } from 'react-native';
-import { Button } from 'react-native-paper';
 
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
@@ -63,14 +62,14 @@ export default function HomeScreen() {
               style={styles.itemButton}>
               {carLabel(car)}
             </AppButton>
-            <Button
-              mode="text"
+            <AppButton
+              variant="text"
               textColor="#d32f2f"
               onPress={() => confirmDelete(car)}
               disabled={removeCar.isPending}
               loading={removeCar.isPending && removeCar.variables === car.id}>
               Delete
-            </Button>
+            </AppButton>
           </View>
         ))}
       </View>

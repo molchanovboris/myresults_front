@@ -1,9 +1,11 @@
 import * as ImagePicker from 'expo-image-picker';
 import { useCallback } from 'react';
 import { Alert, Modal, Platform, Pressable, StyleSheet, View } from 'react-native';
-import { Button, useTheme } from 'react-native-paper';
+import { useTheme } from 'react-native-paper';
 
 import { ThemedText } from '@/components/themed-text';
+import { AppButton } from '@/components/ui/app-button';
+import { colors } from '@/constants/colors';
 import type { InvoiceAttachment } from '@/lib/types';
 
 type AttachInvoiceSheetProps = {
@@ -89,7 +91,7 @@ export function AttachInvoiceSheet({ visible, remaining, onDismiss, onAttachment
           style={[
             styles.sheet,
             {
-              backgroundColor: theme.colors.surface,
+              backgroundColor: colors.background,
               borderTopColor: theme.colors.outlineVariant,
             },
           ]}>
@@ -98,16 +100,16 @@ export function AttachInvoiceSheet({ visible, remaining, onDismiss, onAttachment
         </ThemedText>
         <ThemedText style={styles.hint}>Сфотографируйте счёт или выберите фото из галереи.</ThemedText>
         {Platform.OS !== 'web' ? (
-          <Button mode="contained-tonal" onPress={pickFromCamera} style={styles.btn}>
+          <AppButton variant="secondary" onPress={pickFromCamera} style={styles.btn}>
             Сделать фото
-          </Button>
+          </AppButton>
         ) : null}
-        <Button mode="contained-tonal" onPress={pickFromLibrary} style={styles.btn}>
+        <AppButton variant="secondary" onPress={pickFromLibrary} style={styles.btn}>
           Выбрать из галереи
-        </Button>
-        <Button mode="text" onPress={onDismiss} style={styles.btn}>
+        </AppButton>
+        <AppButton variant="text" onPress={onDismiss} style={styles.btn}>
           Отмена
-        </Button>
+        </AppButton>
         </View>
       </View>
     </Modal>
@@ -141,5 +143,6 @@ const styles = StyleSheet.create({
   },
   btn: {
     width: '100%',
+    borderRadius: colors.radius,
   },
 });

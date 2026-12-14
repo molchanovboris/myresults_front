@@ -3,7 +3,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Controller, useFieldArray, useForm } from 'react-hook-form';
-import { Button, SegmentedButtons } from 'react-native-paper';
+import { SegmentedButtons } from 'react-native-paper';
 
 import { ServiceItemModal, emptyServiceItem, type ServiceItemForm } from '@/components/service-item-modal';
 import { ThemedText } from '@/components/themed-text';
@@ -204,9 +204,9 @@ export default function AddServiceScreen() {
                   {item.quantity} × {item.price}
                 </ThemedText>
               </Pressable>
-              <Button mode="text" textColor="#d32f2f" onPress={() => remove(index)}>
+              <AppButton variant="text" textColor="#d32f2f" onPress={() => remove(index)}>
                 Remove
-              </Button>
+              </AppButton>
             </View>
           );
         })}

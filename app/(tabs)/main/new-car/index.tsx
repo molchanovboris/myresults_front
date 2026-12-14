@@ -2,7 +2,6 @@ import { useMutation } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 import { Controller, useForm } from 'react-hook-form';
-import { Button } from 'react-native-paper';
 
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
@@ -76,9 +75,12 @@ export default function FindCarByVinScreen() {
         <AppButton onPress={handleSubmit(onNext)} loading={decode.isPending} disabled={decode.isPending}>
           Next
         </AppButton>
-        <Button mode="text" onPress={() => router.push('/(tabs)/main/new-car/details')} disabled={decode.isPending}>
+        <AppButton
+          variant="text"
+          onPress={() => router.push('/(tabs)/main/new-car/details')}
+          disabled={decode.isPending}>
           Enter manually
-        </Button>
+        </AppButton>
       </View>
     </ThemedView>
   );

@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { Button } from 'react-native-paper';
 import { Controller, useForm } from 'react-hook-form';
 import { useMutation } from '@tanstack/react-query';
 
@@ -138,9 +137,13 @@ export default function LoginScreen() {
             <AppButton onPress={onVerify} loading={verify.isPending} disabled={verify.isPending}>
               Sign in
             </AppButton>
-            <Button mode="text" onPress={onSendCode} loading={requestCode.isPending} disabled={requestCode.isPending}>
+            <AppButton
+              variant="text"
+              onPress={onSendCode}
+              loading={requestCode.isPending}
+              disabled={requestCode.isPending}>
               Send code again
-            </Button>
+            </AppButton>
           </>
         ) : (
           <AppButton onPress={onSendCode} loading={requestCode.isPending} disabled={requestCode.isPending}>
@@ -158,7 +161,8 @@ const styles = StyleSheet.create({
   },
   content: {
     flex: 1,
-    justifyContent: 'center',
+    top: 160,
+    justifyContent: 'flex-start',
     padding: 24,
     gap: 12,
   },
