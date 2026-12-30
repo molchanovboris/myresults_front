@@ -149,6 +149,7 @@ export interface ApiServiceSummary {
   cost: number | null;
   mileage: number | null;
   performedAt: string | null;
+  notes: string | null;
 }
 
 export interface ServiceListResponse {
@@ -161,8 +162,40 @@ export interface ServiceDetailsResponse {
   service: ApiService;
 }
 
+export interface AdviceRecommendation {
+  title: string;
+  recommendedMileage: number;
+  reason: string;
+}
+
+export type AdviceHistoryItem =
+  | { role: 'user'; content: string }
+  | {
+      role: 'assistant';
+      content: string;
+      recommendations: Pick<AdviceRecommendation, 'title' | 'recommendedMileage'>[];
+    };
+
+export interface CarAdviceInput {
+  question: string;
+  history: AdviceHistoryItem[];
+}
+
 export interface CarAdviceResponse {
-  advice: string;
+  summary: string;
+  recommendations: AdviceRecommendation[];
+}
+
+export interface CreateServicePlanInput {
+  title: string;
+  recommendedMileage: number;
+  notes?: string | null;
+}
+
+export type UpdateServicePlanInput = Partial<CreateServicePlanInput>;
+
+export interface ServicePlanBatchResponse {
+  services: ApiService[];
 }
 
 export interface ServiceInvoiceResponse {
@@ -176,6 +209,8 @@ export interface CreateServiceInput {
   repair?: string;
   items: ServiceItemInput[];
 }
+
+export type CompleteServiceInput = Pick<CreateServiceInput, 'mileage' | 'laborCost' | 'items'>;
 
 export interface InvoiceAttachment {
   uri: string;

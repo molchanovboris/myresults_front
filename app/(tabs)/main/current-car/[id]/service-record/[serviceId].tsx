@@ -1,11 +1,12 @@
 import { useMutation } from '@tanstack/react-query';
 import { Image } from 'expo-image';
-import { useLocalSearchParams } from 'expo-router';
+import { Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Alert, Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { AttachInvoiceSheet } from '@/components/attach-invoice-sheet';
 import { InvoiceSlots } from '@/components/invoice-slots';
+import { ServicePlanDetails } from '@/components/service-plan-details';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { AppButton } from '@/components/ui/app-button';
@@ -27,6 +28,7 @@ export default function ServiceRecordScreen() {
   const { data, isPending, isError, error } = useService(carId, serviceId);
   const record = data?.service;
   const invoices = record?.invoices ?? [];
+  const isPlanned = record?.status === 'planned';
 
   const [attachSheetVisible, setAttachSheetVisible] = useState(false);
   const [preview, setPreview] = useState<ApiServiceInvoice | null>(null);
@@ -72,15 +74,21 @@ export default function ServiceRecordScreen() {
 
   return (
     <ThemedView style={styles.container}>
+      <Stack.Screen options={{ title: isPlanned ? 'Planned service' : 'Запись сервиса' }} />
       <ScrollView contentContainerStyle={styles.content}>
-        <ScreenTitle>Запись сервиса</ScreenTitle>
+        <ScreenTitle>{isPlanned ? 'Plan' : 'Запись сервиса'}</ScreenTitle>
         {isPending ? <ThemedText style={styles.description}>Loading service…</ThemedText> : null}
         {isError ? <ThemedText style={styles.errorText}>{error?.message ?? 'Could not load service'}</ThemedText> : null}
-        {record ? (
+        {record && isPlanned ? (
+          <ServicePlanDetails plan={record} />
+        ) : record ? (
           <>
             <ThemedText type="defaultSemiBold">{record.title}</ThemedText>
             {record.mileage != null ? (
               <ThemedText style={styles.description}>{record.mileage.toLocaleString('en-US')} km</ThemedText>
+            ) : null}
+            {record.kind === 'maintenance' && record.notes ? (
+              <ThemedText style={styles.description}>{record.notes}</ThemedText>
             ) : null}
             {record.laborCost != null ? (
               <ThemedText style={styles.description}>Labor: {record.laborCost.toLocaleString('en-US')}</ThemedText>

@@ -11,9 +11,8 @@ import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { AppButton } from '@/components/ui/app-button';
 import { AppTextField } from '@/components/ui/app-text-field';
-import { queryClient } from '@/lib/query-client';
-import { createService, createServiceInvoice } from '@/features/service-records';
-import { useAppStore } from '@/lib/stores/use-app-store';
+import { completeService, createService, createServiceInvoice } from '@/features/service-records';
+import { invalidateAfterService, useService } from '@/lib/hooks/use-services';
 import type { InvoiceAttachment, ServiceKind } from '@/lib/types';
 
 const MAX_INVOICES = 2;
@@ -58,10 +57,13 @@ async function uploadInvoices(carId: string, serviceId: string, invoices: Invoic
 }
 
 export default function AddServiceScreen() {
-  const params = useLocalSearchParams<{ id: string; kind?: string }>();
+  const params = useLocalSearchParams<{ id: string; kind?: string; planId?: string }>();
   const carId = Array.isArray(params.id) ? params.id[0] : params.id;
   const kindParam = Array.isArray(params.kind) ? params.kind[0] : params.kind;
-  const kind: ServiceKind = kindParam === 'repair' ? 'repair' : 'maintenance';
+  const planId = (Array.isArray(params.planId) ? params.planId[0] : params.planId) || undefined;
+  const kind: ServiceKind = kindParam === 'repair' && !planId ? 'repair' : 'maintenance';
+  const { data: planData, error: planError } = useService(carId, planId);
+  const plan = planData?.service;
   const {
     control,
     handleSubmit,
@@ -80,7 +82,7 @@ export default function AddServiceScreen() {
   const mileage = watch('mileage');
   const repair = watch('repair');
   const items = watch('items');
-  const preview = serviceTitle(kind, mileage, repair);
+  const preview = planId ? null : serviceTitle(kind, mileage, repair);
   const [editor, setEditor] = useState<{ index: number | null; item: ServiceItemForm } | null>(null);
   const [itemsError, setItemsError] = useState<string | null>(null);
   const [invoices, setInvoices] = useState<DraftInvoice[]>([]);
@@ -88,23 +90,32 @@ export default function AddServiceScreen() {
 
   const saveService = useMutation({
     mutationFn: async (values: AddServiceFormValues) => {
-      const { service } = await createService(carId!, {
-        kind,
+      const completion = {
         mileage: Number(values.mileage),
         laborCost: Number(values.laborCost),
-        ...(kind === 'repair' ? { repair: values.repair.trim() } : {}),
         items: values.items.map((item) => ({
           name: item.name.trim(),
           quantity: Number(item.quantity),
           price: Number(item.price),
         })),
-      });
+      };
+      const { service } = planId
+        ? await completeService(carId!, planId, completion)
+        : await createService(carId!, {
+            ...completion,
+            kind,
+            ...(kind === 'repair' ? { repair: values.repair.trim() } : {}),
+          });
       const uploadError = await uploadInvoices(carId!, service.id, invoices);
       return { serviceId: service.id, uploadError };
     },
     onSuccess: ({ serviceId, uploadError }) => {
-      const token = useAppStore.getState().token;
-      queryClient.invalidateQueries({ queryKey: ['services', token, carId] });
+      invalidateAfterService(carId!);
+      if (uploadError && planId) {
+        router.back();
+        Alert.alert('Photos were not uploaded', `The record is saved. ${uploadError}`);
+        return;
+      }
       if (uploadError) {
         // The record already exists, so continue on its page instead of allowing a duplicate save.
         router.replace(`/(tabs)/main/current-car/${carId}/service-record/${serviceId}`);
@@ -163,8 +174,12 @@ export default function AddServiceScreen() {
 
   return (
     <ThemedView style={styles.container}>
-      <Stack.Screen options={{ title: kind === 'repair' ? 'New repair' : 'New service' }} />
+      <Stack.Screen
+        options={{ title: planId ? 'Complete service' : kind === 'repair' ? 'New repair' : 'New service' }}
+      />
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+        {plan ? <ThemedText type="subtitle">{plan.title}</ThemedText> : null}
+        {planError ? <ThemedText style={styles.errorText}>{planError.message}</ThemedText> : null}
         <Controller
           control={control}
           name="mileage"
