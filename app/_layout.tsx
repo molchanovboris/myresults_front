@@ -14,6 +14,7 @@ import 'react-native-reanimated';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { navigationFonts, paperFonts, plusJakartaSans } from '@/lib/fonts';
 import { queryClient } from '@/lib/query-client';
+import { useAppStore } from '@/lib/stores/use-app-store';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -25,13 +26,21 @@ export default function RootLayout() {
   const navigationBase = colorScheme === 'dark' ? DarkTheme : DefaultTheme;
   const navigationTheme = { ...navigationBase, fonts: navigationFonts };
 
+  const sessionRestored = useAppStore((state) => state.sessionRestored);
+  const restoreSession = useAppStore((state) => state.restoreSession);
+  const appReady = (fontsLoaded || !!fontError) && sessionRestored;
+
   useEffect(() => {
-    if (fontsLoaded || fontError) {
+    void restoreSession();
+  }, [restoreSession]);
+
+  useEffect(() => {
+    if (appReady) {
       SplashScreen.hideAsync();
     }
-  }, [fontsLoaded, fontError]);
+  }, [appReady]);
 
-  if (!fontsLoaded && !fontError) {
+  if (!appReady) {
     return null;
   }
 
