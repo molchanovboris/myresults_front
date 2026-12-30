@@ -1,18 +1,21 @@
 import { useMutation } from '@tanstack/react-query';
+import { Image } from 'expo-image';
 import { router } from 'expo-router';
-import { Alert, StyleSheet, View } from 'react-native';
+import { Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import Swipeable from 'react-native-gesture-handler/ReanimatedSwipeable';
 
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { AppButton } from '@/components/ui/app-button';
 import { ScreenTitle } from '@/components/ui/screen-title';
+import { colors } from '@/constants/colors';
 import { deleteCar } from '@/features/cars';
+import { apiAssetUrl } from '@/lib/api';
 import { useCars } from '@/lib/hooks/use-cars';
 import { queryClient } from '@/lib/query-client';
 import { useAppStore } from '@/lib/stores/use-app-store';
-import type { ApiCar, CarListResponse } from '@/lib/types';
+import type { CarListItem, CarListResponse } from '@/lib/types';
 
-function carLabel(car: ApiCar) {
+function carLabel(car: CarListItem) {
   const name = `${car.make} ${car.model}`;
   return car.year != null ? `${name} · ${car.year}` : name;
 }
@@ -31,7 +34,7 @@ export default function HomeScreen() {
     },
   });
 
-  const confirmDelete = (car: ApiCar) => {
+  const confirmDelete = (car: CarListItem) => {
     Alert.alert('Delete car', `Delete ${carLabel(car)}?`, [
       { text: 'Cancel', style: 'cancel' },
       {
@@ -44,7 +47,7 @@ export default function HomeScreen() {
 
   return (
     <ThemedView style={styles.container}>
-      <View style={styles.content}>
+      <ScrollView contentContainerStyle={styles.content}>
         <ScreenTitle>My cars</ScreenTitle>
         {isPending ? <ThemedText style={styles.emptyText}>Loading cars…</ThemedText> : null}
         {isError ? (
@@ -55,24 +58,39 @@ export default function HomeScreen() {
         ) : null}
         {removeCar.error ? <ThemedText style={styles.errorText}>{removeCar.error.message}</ThemedText> : null}
         {cars.map((car) => (
-          <View key={car.id} style={styles.row}>
-            <AppButton
-              variant="secondary"
+          <Swipeable
+            key={car.id}
+            overshootLeft={false}
+            renderLeftActions={() => (
+              <Pressable
+                onPress={() => confirmDelete(car)}
+                disabled={removeCar.isPending}
+                style={styles.deleteAction}>
+                <ThemedText style={styles.deleteText}>Delete</ThemedText>
+              </Pressable>
+            )}>
+            <Pressable
               onPress={() => router.push(`/(tabs)/main/current-car/${car.id}`)}
-              style={styles.itemButton}>
-              {carLabel(car)}
-            </AppButton>
-            <AppButton
-              variant="text"
-              textColor="#d32f2f"
-              onPress={() => confirmDelete(car)}
-              disabled={removeCar.isPending}
-              loading={removeCar.isPending && removeCar.variables === car.id}>
-              Delete
-            </AppButton>
-          </View>
+              style={styles.item}>
+              <View style={styles.itemHeader}>
+                <ThemedText type="defaultSemiBold" style={styles.itemName}>
+                  {car.make} {car.model}
+                </ThemedText>
+                {car.year != null ? <ThemedText style={styles.itemYear}>{car.year}</ThemedText> : null}
+              </View>
+              {car.image ? (
+                <Image
+                  source={{ uri: apiAssetUrl(car.image.url) }}
+                  style={styles.carImage}
+                  contentFit="contain"
+                />
+              ) : (
+                <View style={styles.carImage} />
+              )}
+            </Pressable>
+          </Swipeable>
         ))}
-      </View>
+      </ScrollView>
     </ThemedView>
   );
 }
@@ -86,13 +104,39 @@ const styles = StyleSheet.create({
     padding: 24,
     gap: 12,
   },
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
+  item: {
+    overflow: 'hidden',
+    borderRadius: colors.radius,
+    borderWidth: 1,
+    borderColor: colors.buttonSecondaryBorder,
+    backgroundColor: colors.buttonSecondaryBackground,
   },
-  itemButton: {
-    flex: 1,
+  itemHeader: {
+    paddingHorizontal: 20,
+    paddingTop: 16,
+    paddingBottom: 8,
+    gap: 2,
+  },
+  itemName: {
+    fontSize: 18,
+  },
+  itemYear: {
+    opacity: 0.7,
+  },
+  carImage: {
+    width: '100%',
+    height: 200,
+  },
+  deleteAction: {
+    width: 88,
+    marginRight: 8,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: colors.radius,
+    backgroundColor: '#d32f2f',
+  },
+  deleteText: {
+    color: '#FFFFFF',
   },
   emptyText: {
     opacity: 0.7,

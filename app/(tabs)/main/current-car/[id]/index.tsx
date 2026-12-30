@@ -1,13 +1,14 @@
 import { useTheme } from '@react-navigation/native';
 import { useMutation } from '@tanstack/react-query';
 import { Image } from 'expo-image';
-import { Link, useLocalSearchParams, useNavigation } from 'expo-router';
+import { Link, useLocalSearchParams, useNavigation, useRouter } from 'expo-router';
 import { useLayoutEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 import { CarDetailsModal, type CarDetailsDraft } from '@/components/car-details-modal';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { AppButton } from '@/components/ui/app-button';
+import { Spec } from '@/components/ui/spec';
 import { colors } from '@/constants/colors';
 import { driveOptions, engineTypeOptions, optionLabel, transmissionOptions } from '@/lib/car-specs';
 import { apiAssetUrl } from '@/lib/api';
@@ -37,6 +38,7 @@ function Field({
 export default function CurrentCarHubScreen() {
   const theme = useTheme();
   const navigation = useNavigation();
+  const router = useRouter();
   const params = useLocalSearchParams<{ id: string }>();
   const id = Array.isArray(params.id) ? params.id[0] : params.id;
   const { data, isPending, isError, error } = useCar(id);
@@ -95,6 +97,48 @@ export default function CurrentCarHubScreen() {
         ) : null}
         {car ? (
           <>
+            <View style={styles.photoBlock}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Open service"
+                onPress={() => router.push(`/(tabs)/main/current-car/${id}/service`)}
+                style={({ pressed }) => [styles.photoButton, pressed && styles.photoPressed]}>
+                {imageUrl ? (
+                  <Image key={imageUrl} source={{ uri: apiAssetUrl(imageUrl) }} style={styles.photo} contentFit="cover" />
+                ) : (
+                  <View style={[styles.photo, styles.photoPlaceholder]}>
+                    <ThemedText style={styles.muted}>No photo</ThemedText>
+                  </View>
+                )}
+              </Pressable>
+              <ThemedText style={styles.photoHint}>Нажмите на машину, чтобы открыть сервис</ThemedText>
+            </View>
+            <View style={styles.specs}>
+              <Spec
+                style={styles.spec}
+                icon={require('@/assets/icons/turbo.svg')}
+                label="Power"
+                value={car.power}
+              />
+              <Spec
+                style={styles.spec}
+                icon={require('@/assets/icons/engine.svg')}
+                label="Engine"
+                value={optionLabel(engineTypeOptions, car.engineType)}
+              />
+              <Spec
+                style={styles.spec}
+                icon={require('@/assets/icons/gear.svg')}
+                label="Transmission"
+                value={optionLabel(transmissionOptions, car.transmission)}
+              />
+              <Spec
+                style={styles.spec}
+                icon={require('@/assets/icons/transmission.svg')}
+                label="Drive"
+                value={optionLabel(driveOptions, car.drive)}
+              />
+            </View>
             <View style={styles.identity}>
               <Pressable
                 onPress={() => actions.current.openEdit()}
@@ -106,33 +150,16 @@ export default function CurrentCarHubScreen() {
                 </View>
                 <View style={styles.identityLeft}>
                   <Field style={styles.half} label="Year" value={car.year} />
-                  <Field style={styles.half} label="Power" value={car.power} />
+                  <Field style={styles.half} label="Engine capacity" value={car.displacement} />
                 </View>
                 <View style={styles.identityLeft}>
                   <Field style={styles.half} label="Color" value={car.color} />
                   <Field style={styles.half} label="Mileage" value={car.mileage} />
                 </View>
-                <View style={styles.identityLeft}>
-                  <Field style={styles.half} label="Engine" value={optionLabel(engineTypeOptions, car.engineType)} />
-                  <Field
-                    style={styles.half}
-                    label="Transmission"
-                    value={optionLabel(transmissionOptions, car.transmission)}
-                  />
-                </View>
-                <View style={styles.identityLeft}>
-                  <Field style={styles.half} label="Drive" value={optionLabel(driveOptions, car.drive)} />
-                  <Field style={styles.half} label="Displacement" value={car.displacement} />
-                </View>
               </Pressable>
+
             </View>
-            {imageUrl ? (
-              <Image key={imageUrl} source={{ uri: apiAssetUrl(imageUrl) }} style={styles.photo} contentFit="cover" />
-            ) : (
-              <View style={[styles.photo, styles.photoPlaceholder]}>
-                <ThemedText style={styles.muted}>No photo</ThemedText>
-              </View>
-            )}
+
             <Link href={`/(tabs)/main/current-car/${id}/service`} asChild>
               <AppButton variant="primary" style={styles.link}>
                 Service
@@ -189,6 +216,16 @@ const styles = StyleSheet.create({
     width: '50%',
     paddingHorizontal: 10,
   },
+  specs: {
+    width: '100%',
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 12,
+  },
+  spec: {
+    flexGrow: 1,
+    flexBasis: '21%',
+  },
   editable: {
     width: '100%',
     gap: 12,
@@ -199,11 +236,27 @@ const styles = StyleSheet.create({
   label: {
     opacity: 0.6,
   },
+  photoBlock: {
+    width: '100%',
+    gap: 8,
+  },
+  photoButton: {
+    width: '100%',
+    height: 200,
+    overflow: 'hidden',
+    borderRadius: 12,
+  },
+  photoPressed: {
+    opacity: 0.88,
+  },
   photo: {
     right: '90%',
     width: 550,
     height: 200,
     borderRadius: 12,
+  },
+  photoHint: {
+    opacity: 0.7,
   },
   photoPlaceholder: {
     alignItems: 'center',

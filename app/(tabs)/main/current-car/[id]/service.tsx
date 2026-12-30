@@ -1,4 +1,5 @@
 import { useMutation } from '@tanstack/react-query';
+import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { Card } from 'react-native-paper';
@@ -8,6 +9,7 @@ import { ThemedView } from '@/components/themed-view';
 import { AppButton } from '@/components/ui/app-button';
 import { ScreenTitle } from '@/components/ui/screen-title';
 import { fetchCarAdvice } from '@/features/service-records';
+import { apiAssetUrl } from '@/lib/api';
 import { useCar } from '@/lib/hooks/use-car';
 import { useServices } from '@/lib/hooks/use-services';
 
@@ -18,6 +20,7 @@ export default function CurrentCarServiceScreen() {
   const { data: carData } = useCar(carId);
   const serviceRecords = data?.services ?? [];
   const currentMileage = carData?.car.mileage;
+  const imageUrl = carData?.image?.url;
   const advice = useMutation({
     mutationFn: () => fetchCarAdvice(carId!),
   });
@@ -25,6 +28,13 @@ export default function CurrentCarServiceScreen() {
   return (
     <ThemedView style={styles.container}>
       <ScrollView contentContainerStyle={styles.scroll}>
+        {imageUrl ? (
+          <Image key={imageUrl} source={{ uri: apiAssetUrl(imageUrl) }} style={styles.photo} contentFit="cover" />
+        ) : carData ? (
+          <View style={[styles.photo, styles.photoPlaceholder]}>
+            <ThemedText style={styles.muted}>No photo</ThemedText>
+          </View>
+        ) : null}
         <View style={styles.titleRow}>
           <ScreenTitle style={styles.title}>Service</ScreenTitle>
           <AppButton
@@ -126,5 +136,19 @@ const styles = StyleSheet.create({
   },
   errorText: {
     color: '#d32f2f',
+  },
+  photo: {
+    left: 90,
+    width: 550,
+    height: 200,
+    borderRadius: 12,
+  },
+  photoPlaceholder: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: 'rgba(127, 127, 127, 0.15)',
+  },
+  muted: {
+    opacity: 0.7,
   },
 });

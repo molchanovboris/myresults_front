@@ -22,8 +22,12 @@ export interface ApiCar {
   updatedAt: string;
 }
 
+export interface CarListItem extends ApiCar {
+  image: CarImage | null;
+}
+
 export interface CarListResponse {
-  cars: ApiCar[];
+  cars: CarListItem[];
 }
 
 export interface ApiCarPhoto {

@@ -262,19 +262,19 @@ export default function NewCarDetailsScreen() {
           control={control}
           name="displacement"
           rules={{
-            required: 'Displacement is required',
+            required: 'Engine capacity is required',
             validate: (value) => {
-              if (!/^\d+(\.\d{1,2})?$/.test(value.trim())) return 'Enter a displacement';
+              if (!/^\d+(\.\d{1,2})?$/.test(value.trim())) return 'Enter an engine capacity';
               const displacementValue = Number(value);
               if (displacementValue < 0.2 || displacementValue > 10) {
-                return 'Displacement must be from 0.2 to 10';
+                return 'Engine capacity must be from 0.2 to 10';
               }
               return true;
             },
           }}
           render={({ field: { onChange, onBlur, value } }) => (
             <AppTextField
-              label="Displacement"
+              label="Engine capacity"
               value={value}
               onChangeText={(next) => onChange(displacementText(next))}
               onBlur={onBlur}
