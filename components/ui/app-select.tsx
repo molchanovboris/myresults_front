@@ -77,5 +77,6 @@ const styles = StyleSheet.create({
   },
   optionActive: {
     backgroundColor: colors.cardBackground,
+    experimental_backgroundImage: colors.cardGradient,
   },
 });

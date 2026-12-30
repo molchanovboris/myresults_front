@@ -18,6 +18,7 @@ const styles = StyleSheet.create({
     padding: 12,
     borderRadius: 20,
     backgroundColor: colors.cardBackground,
+    experimental_backgroundImage: colors.cardGradient,
   },
   icon: {
     width: 28,

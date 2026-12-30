@@ -204,6 +204,7 @@ const styles = StyleSheet.create({
     alignItems: 'flex-start',
     gap: 12,
     backgroundColor: colors.cardBackground,
+    experimental_backgroundImage: colors.cardGradient,
     borderRadius: colors.radius,
     padding: 20,
   },
@@ -241,7 +242,8 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   photoButton: {
-    width: '100%',
+    top: 20,
+    left: -20,
     height: 200,
     overflow: 'hidden',
     borderRadius: 12,
@@ -250,12 +252,13 @@ const styles = StyleSheet.create({
     opacity: 0.88,
   },
   photo: {
-    right: '90%',
+    right: 270,
     width: 550,
     height: 200,
     borderRadius: 12,
   },
   photoHint: {
+    marginTop: 10,
     opacity: 0.7,
   },
   photoPlaceholder: {

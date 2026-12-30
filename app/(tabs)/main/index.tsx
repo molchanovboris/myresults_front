@@ -1,6 +1,7 @@
 import { useMutation } from '@tanstack/react-query';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
+import { useRef } from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import Swipeable from 'react-native-gesture-handler/ReanimatedSwipeable';
 
@@ -15,6 +16,8 @@ import { queryClient } from '@/lib/query-client';
 import { useAppStore } from '@/lib/stores/use-app-store';
 import type { CarListItem, CarListResponse } from '@/lib/types';
 
+const MAX_TAP_MOVE = 10;
+
 function carLabel(car: CarListItem) {
   const name = `${car.make} ${car.model}`;
   return car.year != null ? `${name} · ${car.year}` : name;
@@ -23,6 +26,7 @@ function carLabel(car: CarListItem) {
 export default function HomeScreen() {
   const { data, isPending, isError, error } = useCars();
   const cars = data?.cars ?? [];
+  const touchStartX = useRef(0);
   const removeCar = useMutation({
     mutationFn: (carId: string) => deleteCar(carId),
     onSuccess: (_result, carId) => {
@@ -60,8 +64,8 @@ export default function HomeScreen() {
         {cars.map((car) => (
           <Swipeable
             key={car.id}
-            overshootLeft={false}
-            renderLeftActions={() => (
+            overshootRight={true}
+            renderRightActions={() => (
               <Pressable
                 onPress={() => confirmDelete(car)}
                 disabled={removeCar.isPending}
@@ -70,7 +74,13 @@ export default function HomeScreen() {
               </Pressable>
             )}>
             <Pressable
-              onPress={() => router.push(`/(tabs)/main/current-car/${car.id}`)}
+              onPressIn={(event) => {
+                touchStartX.current = event.nativeEvent.pageX;
+              }}
+              onPress={(event) => {
+                if (Math.abs(event.nativeEvent.pageX - touchStartX.current) > MAX_TAP_MOVE) return;
+                router.push(`/(tabs)/main/current-car/${car.id}`);
+              }}
               style={styles.item}>
               <View style={styles.itemHeader}>
                 <ThemedText type="defaultSemiBold" style={styles.itemName}>

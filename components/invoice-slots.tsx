@@ -5,15 +5,28 @@ import { ThemedText } from '@/components/themed-text';
 import { apiAssetUrl } from '@/lib/api';
 import type { ApiServiceInvoice } from '@/lib/types';
 
-type InvoiceSlotsProps = {
-  invoices: ApiServiceInvoice[];
+type InvoiceSlot = Pick<ApiServiceInvoice, 'id' | 'url'>;
+
+type InvoiceSlotsProps<T extends InvoiceSlot> = {
+  invoices: T[];
   maxCount: number;
   disabled?: boolean;
   onAdd: () => void;
-  onOpen: (invoice: ApiServiceInvoice) => void;
+  onOpen: (invoice: T) => void;
 };
 
-export function InvoiceSlots({ invoices, maxCount, disabled = false, onAdd, onOpen }: InvoiceSlotsProps) {
+// Server photos come as relative paths; photos picked on the device have a scheme (file:, blob:).
+function slotImageUrl(url: string) {
+  return url.startsWith('/') ? apiAssetUrl(url) : url;
+}
+
+export function InvoiceSlots<T extends InvoiceSlot>({
+  invoices,
+  maxCount,
+  disabled = false,
+  onAdd,
+  onOpen,
+}: InvoiceSlotsProps<T>) {
   return (
     <View style={styles.slots}>
       {Array.from({ length: maxCount }, (_, index) => {
@@ -33,7 +46,7 @@ export function InvoiceSlots({ invoices, maxCount, disabled = false, onAdd, onOp
 
         return (
           <Pressable key={invoice.id} onPress={() => onOpen(invoice)} accessibilityLabel="Открыть фото счёта">
-            <Image source={{ uri: apiAssetUrl(invoice.url) }} style={styles.thumb} contentFit="cover" />
+            <Image source={{ uri: slotImageUrl(invoice.url) }} style={styles.thumb} contentFit="cover" />
           </Pressable>
         );
       })}

@@ -54,16 +54,25 @@ export default function CurrentCarServiceScreen() {
         {advice.data ? <ThemedText style={styles.advice}>{advice.data.advice}</ThemedText> : null}
         {advice.error ? <ThemedText style={styles.errorText}>{advice.error.message}</ThemedText> : null}
 
-        <AppButton
-          onPress={() => router.push(`/(tabs)/main/current-car/${carId}/add-service`)}
-          style={styles.addButton}>
-          Add
-        </AppButton>
+        <View style={styles.addRow}>
+          <AppButton
+            icon="plus"
+            onPress={() => router.push(`/(tabs)/main/current-car/${carId}/add-service?kind=maintenance`)}
+            style={styles.addButton}>
+            Service
+          </AppButton>
+          <AppButton
+            icon="plus"
+            onPress={() => router.push(`/(tabs)/main/current-car/${carId}/add-service?kind=repair`)}
+            style={styles.addButton}>
+            Repair
+          </AppButton>
+        </View>
 
         {isPending ? <ThemedText style={styles.empty}>Loading services…</ThemedText> : null}
         {isError ? <ThemedText style={styles.errorText}>{error?.message ?? 'Could not load services'}</ThemedText> : null}
         {!isPending && !isError && serviceRecords.length === 0 ? (
-          <ThemedText style={styles.empty}>Пока нет записей. Нажмите Add, чтобы добавить.</ThemedText>
+          <ThemedText style={styles.empty}>Пока нет записей. Нажмите Service или Repair, чтобы добавить.</ThemedText>
         ) : null}
         {serviceRecords.length > 0 ? (
           <View style={styles.list}>
@@ -116,8 +125,12 @@ const styles = StyleSheet.create({
   advice: {
     lineHeight: 22,
   },
+  addRow: {
+    flexDirection: 'row',
+    gap: 12,
+  },
   addButton: {
-    alignSelf: 'flex-start',
+    flex: 1,
   },
   empty: {
     opacity: 0.65,
@@ -138,6 +151,7 @@ const styles = StyleSheet.create({
     color: '#d32f2f',
   },
   photo: {
+    top: 20,
     left: 90,
     width: 550,
     height: 200,

@@ -1,19 +1,22 @@
 import { useMutation } from '@tanstack/react-query';
-import { router, useLocalSearchParams } from 'expo-router';
+import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Controller, useFieldArray, useForm } from 'react-hook-form';
-import { SegmentedButtons } from 'react-native-paper';
 
+import { AttachInvoiceSheet } from '@/components/attach-invoice-sheet';
+import { InvoiceSlots } from '@/components/invoice-slots';
 import { ServiceItemModal, emptyServiceItem, type ServiceItemForm } from '@/components/service-item-modal';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { AppButton } from '@/components/ui/app-button';
 import { AppTextField } from '@/components/ui/app-text-field';
 import { queryClient } from '@/lib/query-client';
-import { createService } from '@/features/service-records';
+import { createService, createServiceInvoice } from '@/features/service-records';
 import { useAppStore } from '@/lib/stores/use-app-store';
-import type { ServiceKind } from '@/lib/types';
+import type { InvoiceAttachment, ServiceKind } from '@/lib/types';
+
+const MAX_INVOICES = 2;
 
 type AddServiceFormValues = {
   mileage: string;
@@ -21,6 +24,8 @@ type AddServiceFormValues = {
   repair: string;
   items: ServiceItemForm[];
 };
+
+type DraftInvoice = InvoiceAttachment & { id: string; url: string };
 
 function moneyText(value: string) {
   const cleaned = value.replace(/[^\d.]/g, '');
@@ -37,10 +42,26 @@ function serviceTitle(kind: ServiceKind, mileage: string, repair: string) {
   return repair.trim() ? `Repair ${repair.trim()}` : null;
 }
 
+async function uploadInvoices(carId: string, serviceId: string, invoices: InvoiceAttachment[]) {
+  try {
+    for (const invoice of invoices) {
+      await createServiceInvoice(carId, serviceId, {
+          uri: invoice.uri,
+          name: invoice.name,
+          mimeType: invoice.mimeType ?? 'image/jpeg',
+      });
+    }
+    return null;
+  } catch (error) {
+    return error instanceof Error ? error.message : 'Could not upload photos';
+  }
+}
+
 export default function AddServiceScreen() {
-  const params = useLocalSearchParams<{ id: string }>();
+  const params = useLocalSearchParams<{ id: string; kind?: string }>();
   const carId = Array.isArray(params.id) ? params.id[0] : params.id;
-  const [kind, setKind] = useState<ServiceKind>('maintenance');
+  const kindParam = Array.isArray(params.kind) ? params.kind[0] : params.kind;
+  const kind: ServiceKind = kindParam === 'repair' ? 'repair' : 'maintenance';
   const {
     control,
     handleSubmit,
@@ -62,10 +83,12 @@ export default function AddServiceScreen() {
   const preview = serviceTitle(kind, mileage, repair);
   const [editor, setEditor] = useState<{ index: number | null; item: ServiceItemForm } | null>(null);
   const [itemsError, setItemsError] = useState<string | null>(null);
+  const [invoices, setInvoices] = useState<DraftInvoice[]>([]);
+  const [attachSheetVisible, setAttachSheetVisible] = useState(false);
 
   const saveService = useMutation({
-    mutationFn: (values: AddServiceFormValues) =>
-      createService(carId!, {
+    mutationFn: async (values: AddServiceFormValues) => {
+      const { service } = await createService(carId!, {
         kind,
         mileage: Number(values.mileage),
         laborCost: Number(values.laborCost),
@@ -75,10 +98,19 @@ export default function AddServiceScreen() {
           quantity: Number(item.quantity),
           price: Number(item.price),
         })),
-      }),
-    onSuccess: () => {
+      });
+      const uploadError = await uploadInvoices(carId!, service.id, invoices);
+      return { serviceId: service.id, uploadError };
+    },
+    onSuccess: ({ serviceId, uploadError }) => {
       const token = useAppStore.getState().token;
       queryClient.invalidateQueries({ queryKey: ['services', token, carId] });
+      if (uploadError) {
+        // The record already exists, so continue on its page instead of allowing a duplicate save.
+        router.replace(`/(tabs)/main/current-car/${carId}/service-record/${serviceId}`);
+        Alert.alert('Photos were not uploaded', `The record is saved. ${uploadError}`);
+        return;
+      }
       router.back();
     },
   });
@@ -111,18 +143,28 @@ export default function AddServiceScreen() {
     setEditor(null);
   };
 
+  const addInvoices = (files: InvoiceAttachment[]) => {
+    const pickedAt = Date.now();
+    const added = files.map((file, index) => ({ ...file, id: `${pickedAt}-${index}`, url: file.uri }));
+    setInvoices((current) => [...current, ...added].slice(0, MAX_INVOICES));
+  };
+
+  const confirmRemoveInvoice = (invoice: DraftInvoice) => {
+    if (saveService.isPending) return;
+    Alert.alert('Remove photo', 'Remove this photo?', [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Remove',
+        style: 'destructive',
+        onPress: () => setInvoices((current) => current.filter((item) => item.id !== invoice.id)),
+      },
+    ]);
+  };
+
   return (
     <ThemedView style={styles.container}>
+      <Stack.Screen options={{ title: kind === 'repair' ? 'New repair' : 'New service' }} />
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-        <SegmentedButtons
-          value={kind}
-          onValueChange={(value) => setKind(value as ServiceKind)}
-          buttons={[
-            { value: 'maintenance', label: 'Service' },
-            { value: 'repair', label: 'Repair' },
-          ]}
-        />
-
         <Controller
           control={control}
           name="mileage"
@@ -215,6 +257,17 @@ export default function AddServiceScreen() {
           Add
         </AppButton>
 
+        <View style={styles.invoices}>
+          <ThemedText style={styles.preview}>Photos</ThemedText>
+          <InvoiceSlots
+            invoices={invoices}
+            maxCount={MAX_INVOICES}
+            disabled={saveService.isPending}
+            onAdd={() => setAttachSheetVisible(true)}
+            onOpen={confirmRemoveInvoice}
+          />
+        </View>
+
         {preview ? <ThemedText style={styles.preview}>{preview}</ThemedText> : null}
         {saveService.error ? <ThemedText style={styles.errorText}>{saveService.error.message}</ThemedText> : null}
 
@@ -227,6 +280,13 @@ export default function AddServiceScreen() {
           Save
         </AppButton>
       </ScrollView>
+
+      <AttachInvoiceSheet
+        visible={attachSheetVisible}
+        remaining={MAX_INVOICES - invoices.length}
+        onDismiss={() => setAttachSheetVisible(false)}
+        onAttachment={addInvoices}
+      />
 
       <ServiceItemModal
         key={editor == null ? 'closed' : String(editor.index ?? 'new')}
@@ -260,6 +320,10 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: 'rgba(127, 127, 127, 0.4)',
+  },
+  invoices: {
+    gap: 8,
+    marginTop: 4,
   },
   preview: {
     opacity: 0.75,
